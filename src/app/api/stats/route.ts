@@ -1,5 +1,7 @@
 /** Usage stats API for tracking popular NestUI glyphs (Supabase REST when configured, in-memory fallback otherwise). */
 import { NextResponse } from 'next/server';
+
+export const dynamic = 'force-dynamic';
 import { NEST_GLYPHS } from '@/data/glyphs';
 
 const memoryCounts = new Map<string, number>([
