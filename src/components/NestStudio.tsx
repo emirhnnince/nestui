@@ -1,8 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { NestLogo } from '@/components/NestLogo';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { NestLogo } from '@/components/NestLogo';
 import {
   GLYPH_CATEGORIES,
   NEST_GLYPHS,
@@ -10,7 +10,9 @@ import {
   type GlyphKind,
   type NestGlyphItem,
 } from '@/data/glyphs';
+import { STARTER_PACKS, type StarterPack } from '@/data/packs';
 import {
+  applyLayerColors,
   buildAstroSnippet,
   buildBarrelTsx,
   buildCssDataUri,
@@ -22,6 +24,9 @@ import {
   buildVueSnippet,
   getSvgByteStats,
 } from '@/lib/export';
+import { TRANSLATIONS, type Lang } from '@/lib/i18n';
+import { downloadRasterIcon } from '@/lib/raster';
+import { scoreGlyphMatch } from '@/lib/search';
 import { TAILWIND_PLUGIN_SNIPPET } from '@/lib/tailwind-plugin';
 import { buildZipBlob } from '@/lib/zip';
 
@@ -37,11 +42,25 @@ const PRESET_COLORS = [
   '#f43f5e',
 ];
 
+const CATEGORY_LABELS_EN: Record<string, string> = {
+  all: 'All',
+  dev: 'Dev & Code',
+  git: 'Git & Version',
+  ai: 'AI & Automation',
+  status: 'Status & System',
+  stack: 'Tech Stack',
+  keys: 'Keycaps',
+  animated: 'Animated',
+  emoji: 'Dev Emojis',
+};
+
 const LS_FAVS = 'nestui:favorites:v1';
 const LS_RECENTS = 'nestui:recents:v1';
 const LS_PALETTE = 'nestui:palette:v1';
+const LS_LANG = 'nestui:lang:v1';
 
 export function NestStudio() {
+  const [lang, setLang] = useState<Lang>('en');
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<GlyphCategory | 'all'>('all');
   const [kindFilter, setKindFilter] = useState<GlyphKind | 'all'>('all');
@@ -50,6 +69,7 @@ export function NestStudio() {
   const [strokeWidth, setStrokeWidth] = useState(1.75);
   const [color, setColor] = useState('currentColor');
   const [duotone, setDuotone] = useState(false);
+  const [a11y, setA11y] = useState(false);
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
   const [selected, setSelected] = useState<NestGlyphItem | null>(null);
   const [exportFormat, setExportFormat] = useState<ExportFormat>('svg');
@@ -61,12 +81,27 @@ export function NestStudio() {
   const [trayIds, setTrayIds] = useState<string[]>([]);
   const [popularIds, setPopularIds] = useState<string[]>([]);
   const [customColors, setCustomColors] = useState<string[]>([]);
+  const [customGlyphs, setCustomGlyphs] = useState<NestGlyphItem[]>([]);
+  const [layerColors, setLayerColors] = useState<Record<number, string>>({});
+  const [rasterScale, setRasterScale] = useState<24 | 48 | 96 | 128>(96);
+  const [dragActive, setDragActive] = useState(false);
 
   const searchRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const t = TRANSLATIONS[lang];
 
-  // Hydrate URL params & localStorage
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
+    const paramLang = params.get('lang');
+    if (paramLang === 'tr' || paramLang === 'en') {
+      setLang(paramLang);
+    } else {
+      try {
+        const savedLang = localStorage.getItem(LS_LANG);
+        if (savedLang === 'tr' || savedLang === 'en') setLang(savedLang);
+      } catch {}
+    }
+
     if (params.get('q')) setQuery(params.get('q') || '');
     if (params.get('cat')) setCategory((params.get('cat') as GlyphCategory) || 'all');
     if (params.get('kind')) setKindFilter((params.get('kind') as GlyphKind) || 'all');
@@ -74,6 +109,7 @@ export function NestStudio() {
     if (params.get('stroke')) setStrokeWidth(Number(params.get('stroke')) || 1.75);
     if (params.get('color')) setColor(params.get('color') || 'currentColor');
     if (params.get('duotone') === '1') setDuotone(true);
+    if (params.get('a11y') === '1') setA11y(true);
 
     try {
       const savedFavs = JSON.parse(localStorage.getItem(LS_FAVS) || '[]');
@@ -86,6 +122,13 @@ export function NestStudio() {
   }, []);
 
   useEffect(() => {
+    document.documentElement.lang = lang;
+    try {
+      localStorage.setItem(LS_LANG, lang);
+    } catch {}
+  }, [lang]);
+
+  useEffect(() => {
     fetch('/api/stats')
       .then((r) => r.json())
       .then((d) => {
@@ -96,9 +139,9 @@ export function NestStudio() {
       .catch(() => {});
   }, []);
 
-  // Sync URL params cleanly
   useEffect(() => {
     const params = new URLSearchParams();
+    if (lang !== 'en') params.set('lang', lang);
     if (query) params.set('q', query);
     if (category !== 'all') params.set('cat', category);
     if (kindFilter !== 'all') params.set('kind', kindFilter);
@@ -106,10 +149,11 @@ export function NestStudio() {
     if (strokeWidth !== 1.75) params.set('stroke', String(strokeWidth));
     if (color !== 'currentColor') params.set('color', color);
     if (duotone) params.set('duotone', '1');
+    if (a11y) params.set('a11y', '1');
     const qs = params.toString();
     const nextUrl = qs ? `?${qs}` : window.location.pathname;
     window.history.replaceState(null, '', nextUrl);
-  }, [query, category, kindFilter, size, strokeWidth, color, duotone]);
+  }, [lang, query, category, kindFilter, size, strokeWidth, color, duotone, a11y]);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
@@ -128,34 +172,37 @@ export function NestStudio() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
+  const allGlyphs = useMemo(() => [...customGlyphs, ...NEST_GLYPHS], [customGlyphs]);
+
   const filteredGlyphs = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return NEST_GLYPHS.filter((item) => {
+    const base = allGlyphs.filter((item) => {
       if (quickView === 'favorites' && !favorites.includes(item.id)) return false;
       if (quickView === 'recents' && !recents.includes(item.id)) return false;
       if (quickView === 'popular' && !popularIds.includes(item.id)) return false;
       if (category !== 'all' && item.category !== category) return false;
       if (kindFilter !== 'all' && item.kind !== kindFilter) return false;
-      if (!q) return true;
-      return (
-        item.name.toLowerCase().includes(q) ||
-        item.id.toLowerCase().includes(q) ||
-        item.shortcode.toLowerCase().includes(q) ||
-        item.tags.some((t) => t.toLowerCase().includes(q))
-      );
+      return true;
     });
-  }, [query, category, kindFilter, quickView, favorites, recents]);
+
+    if (!query.trim()) return base;
+
+    return base
+      .map((item) => ({ item, score: scoreGlyphMatch(item, query) }))
+      .filter((x) => x.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .map((x) => x.item);
+  }, [allGlyphs, query, category, kindFilter, quickView, favorites, recents, popularIds]);
 
   const iconCount = useMemo(
-    () => NEST_GLYPHS.filter((g) => g.kind === 'icon' || g.kind === 'animated').length,
-    []
+    () => allGlyphs.filter((g) => g.kind === 'icon' || g.kind === 'animated').length,
+    [allGlyphs]
   );
   const emojiCount = useMemo(
-    () => NEST_GLYPHS.filter((g) => g.kind === 'emoji').length,
-    []
+    () => allGlyphs.filter((g) => g.kind === 'emoji').length,
+    [allGlyphs]
   );
 
-  const exportOpts = { size, strokeWidth, color, duotone };
+  const exportOpts = { size, strokeWidth, color, duotone, a11y, layerColors };
 
   const activeCode = useMemo(() => {
     if (!selected) return '';
@@ -175,15 +222,34 @@ export function NestStudio() {
       case 'css':
         return buildCssDataUri(selected, exportOpts);
     }
-  }, [selected, exportFormat, size, strokeWidth, color, duotone]);
+  }, [selected, exportFormat, size, strokeWidth, color, duotone, a11y, layerColors]);
 
   const byteStats = useMemo(() => {
     if (!selected) return null;
     return getSvgByteStats(buildRawSvg(selected, exportOpts));
-  }, [selected, size, strokeWidth, color, duotone]);
+  }, [selected, size, strokeWidth, color, duotone, a11y, layerColors]);
+
+  const selectedLayers = useMemo(() => {
+    if (!selected) return [];
+    const matches = Array.from(selected.svgContent.matchAll(/<(path|circle|rect|ellipse|polygon)\b([^>]*)>/gi));
+    return matches.map((m, idx) => {
+      const fillMatch = m[2].match(/fill="([^"]*)"/i);
+      const strokeMatch = m[2].match(/stroke="([^"]*)"/i);
+      const defaultHex =
+        (fillMatch && fillMatch[1] !== 'none' ? fillMatch[1] : null) ||
+        (strokeMatch && strokeMatch[1] !== 'none' ? strokeMatch[1] : null) ||
+        (color === 'currentColor' ? '#38bdf8' : color);
+      return {
+        index: idx,
+        tag: m[1],
+        currentColor: layerColors[idx] || defaultHex,
+      };
+    });
+  }, [selected, layerColors, color]);
 
   function openInspector(item: NestGlyphItem) {
     setSelected(item);
+    setLayerColors({});
     setRecents((prev) => {
       const next = [item.id, ...prev.filter((id) => id !== item.id)].slice(0, 12);
       try {
@@ -224,25 +290,35 @@ export function NestStudio() {
     } catch {}
   }
 
-  function downloadAllThemeZip() {
-    const blob = buildZipBlob(
-      NEST_GLYPHS.map((g) => ({
-        name: `${g.id}.svg`,
-        content: buildRawSvg(g, exportOpts),
-      }))
-    );
-    downloadFile('nestui-full-theme.zip', blob);
-  }
-
-  async function copyText(text: string, label: string, glyphId?: string) {
-    if (glyphId) trackUsage(glyphId);
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopiedLabel(label);
-      setTimeout(() => setCopiedLabel(null), 1600);
-    } catch {
-      setCopiedLabel('Kopyalanamadı');
-      setTimeout(() => setCopiedLabel(null), 1600);
+  async function importSvgFiles(fileList: FileList | null) {
+    if (!fileList) return;
+    const imported: NestGlyphItem[] = [];
+    for (const file of Array.from(fileList)) {
+      if (!file.name.toLowerCase().endsWith('.svg')) continue;
+      const text = await file.text();
+      const innerMatch = text.match(/<svg[^>]*>([\s\S]*?)<\/svg>/i);
+      const viewBoxMatch = text.match(/viewBox=["']([^"']+)["']/i);
+      const base = file.name.replace(/\.svg$/i, '').replace(/[^a-zA-Z0-9_-]/g, '-');
+      const pascal = base
+        .split(/[-_]+/)
+        .filter(Boolean)
+        .map((s) => s[0].toUpperCase() + s.slice(1))
+        .join('');
+      imported.push({
+        id: `local-${base}-${Date.now()}`,
+        name: pascal || 'LocalIcon',
+        shortcode: `:${base}:`,
+        kind: 'icon',
+        category: 'dev',
+        tags: ['local', 'imported', base],
+        viewBox: viewBoxMatch ? viewBoxMatch[1] : '0 0 24 24',
+        supportsStroke: !/fill="#/i.test(text),
+        description: lang === 'en' ? 'Imported local SVG icon.' : 'Yerel içe aktarılan SVG ikonu.',
+        svgContent: innerMatch ? innerMatch[1].trim() : text,
+      });
+    }
+    if (imported.length) {
+      setCustomGlyphs((prev) => [...imported, ...prev]);
     }
   }
 
@@ -256,8 +332,36 @@ export function NestStudio() {
     URL.revokeObjectURL(url);
   }
 
+  function downloadPackZip(pack: StarterPack) {
+    const items = allGlyphs.filter((g) => pack.glyphIds.includes(g.id));
+    if (!items.length) return;
+    const blob = buildZipBlob(
+      items.map((g) => ({
+        name: `${g.id}.svg`,
+        content: buildRawSvg(g, exportOpts),
+      }))
+    );
+    downloadFile(`${pack.id}.zip`, blob);
+  }
+
+  function downloadPackTsx(pack: StarterPack) {
+    const items = allGlyphs.filter((g) => pack.glyphIds.includes(g.id));
+    if (!items.length) return;
+    downloadFile(`${pack.id}.tsx`, buildBarrelTsx(items, exportOpts));
+  }
+
+  function downloadAllThemeZip() {
+    const blob = buildZipBlob(
+      allGlyphs.map((g) => ({
+        name: `${g.id}.svg`,
+        content: buildRawSvg(g, exportOpts),
+      }))
+    );
+    downloadFile('nestui-full-theme.zip', blob);
+  }
+
   function downloadTrayZip() {
-    const items = NEST_GLYPHS.filter((g) => trayIds.includes(g.id));
+    const items = allGlyphs.filter((g) => trayIds.includes(g.id));
     if (!items.length) return;
     const blob = buildZipBlob(
       items.map((g) => ({
@@ -269,16 +373,31 @@ export function NestStudio() {
   }
 
   function downloadTrayBarrel() {
-    const items = NEST_GLYPHS.filter((g) => trayIds.includes(g.id));
+    const items = allGlyphs.filter((g) => trayIds.includes(g.id));
     if (!items.length) return;
     downloadFile('nestui-icons.tsx', buildBarrelTsx(items, exportOpts));
   }
 
-  function renderGlyphSvg(item: NestGlyphItem, renderSize: number) {
+  async function copyText(text: string, label: string, glyphId?: string) {
+    if (glyphId) trackUsage(glyphId);
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedLabel(label);
+      setTimeout(() => setCopiedLabel(null), 1600);
+    } catch {
+      setCopiedLabel('Error');
+      setTimeout(() => setCopiedLabel(null), 1600);
+    }
+  }
+
+  function renderGlyphSvg(item: NestGlyphItem, renderSize: number, useLayerOverrides = false) {
     const duotoneLayer =
       duotone && item.supportsDuotone && item.duotoneContent
         ? `<g fill="${color}" fill-opacity="0.18">${item.duotoneContent}</g>`
         : '';
+    const inner = useLayerOverrides
+      ? applyLayerColors(item.svgContent, layerColors)
+      : item.svgContent;
     return (
       <svg
         width={renderSize}
@@ -290,7 +409,7 @@ export function NestStudio() {
         strokeLinecap={item.supportsStroke ? 'round' : undefined}
         strokeLinejoin={item.supportsStroke ? 'round' : undefined}
         aria-hidden="true"
-        dangerouslySetInnerHTML={{ __html: `${duotoneLayer}${item.svgContent}` }}
+        dangerouslySetInnerHTML={{ __html: `${duotoneLayer}${inner}` }}
       />
     );
   }
@@ -301,19 +420,19 @@ export function NestStudio() {
         <div className="container header-inner">
           <div className="brand">
             <NestLogo size={30} showWordmark />
-            <span className="badge">v0.2 · MIT</span>
+            <span className="badge">v0.3 · MIT</span>
           </div>
 
           <div className="header-actions">
-            <nav className="desktop-nav" aria-label="Ana menü">
+            <nav className="desktop-nav" aria-label="Main navigation">
               <Link className="btn" href="/playground">
-                SVG → JSX
+                {t.navPlayground}
               </Link>
               <Link className="btn" href="/contribute">
-                İkon Öner
+                {t.navContribute}
               </Link>
               <Link className="btn" href="/changelog">
-                Sürümler
+                {t.navChangelog}
               </Link>
               <a
                 className="btn"
@@ -328,10 +447,19 @@ export function NestStudio() {
             <button
               type="button"
               className="btn"
-              onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
-              aria-label="Tema değiştir"
+              onClick={() => setLang((l) => (l === 'en' ? 'tr' : 'en'))}
+              title="Switch Language (EN / TR)"
             >
-              {theme === 'dark' ? 'Açık' : 'Koyu'}
+              {lang === 'en' ? 'TR' : 'EN'}
+            </button>
+
+            <button
+              type="button"
+              className="btn"
+              onClick={() => setTheme((th) => (th === 'dark' ? 'light' : 'dark'))}
+              aria-label="Toggle theme"
+            >
+              {theme === 'dark' ? (lang === 'en' ? 'Light' : 'Açık') : lang === 'en' ? 'Dark' : 'Koyu'}
             </button>
 
             <button
@@ -339,23 +467,23 @@ export function NestStudio() {
               className="btn mobile-only"
               onClick={() => setMobileMenuOpen((v) => !v)}
               aria-expanded={mobileMenuOpen}
-              aria-label="Menüyü aç/kapat"
+              aria-label="Toggle menu"
             >
-              {mobileMenuOpen ? 'Kapat' : 'Menü'}
+              {mobileMenuOpen ? t.close : 'Menu'}
             </button>
           </div>
         </div>
 
         {mobileMenuOpen && (
-          <nav className="mobile-drawer" aria-label="Mobil menü">
+          <nav className="mobile-drawer" aria-label="Mobile menu">
             <Link className="btn" href="/playground" onClick={() => setMobileMenuOpen(false)}>
-              SVG → JSX Dönüştürücü
+              {t.navPlayground}
             </Link>
             <Link className="btn" href="/contribute" onClick={() => setMobileMenuOpen(false)}>
-              İkon Öner &amp; Katkıda Bulun
+              {t.navContribute}
             </Link>
             <Link className="btn" href="/changelog" onClick={() => setMobileMenuOpen(false)}>
-              Sürüm Notları
+              {t.navChangelog}
             </Link>
             <a
               className="btn"
@@ -364,7 +492,7 @@ export function NestStudio() {
               rel="noopener noreferrer"
               onClick={() => setMobileMenuOpen(false)}
             >
-              GitHub Deposu →
+              GitHub →
             </a>
           </nav>
         )}
@@ -374,75 +502,72 @@ export function NestStudio() {
         <section className="hero">
           <div className="hero-top">
             <div>
-              <h1>Yazılımcılar için özel emoji &amp; ikon kütüphanesi.</h1>
-              <p>
-                Sıfır bağımlılıklı, açık kaynaklı vektör seti. React, Vue, Svelte,
-                Astro, Solid, Figma veya Markdown README için tek tıkla kopyala.
-              </p>
+              <h1>{t.heroTitle}</h1>
+              <p>{t.heroSub}</p>
             </div>
             <div className="hero-stats">
               <div className="hero-stat">
-                <strong>{iconCount}</strong> İkon
+                <strong>{iconCount}</strong> {t.statIcons}
               </div>
               <div className="hero-stat">
-                <strong>{emojiCount}</strong> Dev Emoji
+                <strong>{emojiCount}</strong> {t.statEmojis}
               </div>
               <div className="hero-stat">
-                <strong>0</strong> Bağımlılık
+                <strong>0</strong> {t.statDeps}
               </div>
             </div>
           </div>
         </section>
 
-        <section className="toolbar" aria-label="Filtreler ve özelleştirme">
+        <section className="toolbar" aria-label="Filters and customizer">
           <div className="toolbar-row">
             <div className="search-box">
               <input
                 ref={searchRef}
                 type="search"
                 className="search-input"
-                placeholder="İkon, emoji veya etiket ara (örn. terminal, git, ship, ts, spin)..."
+                placeholder={t.searchPlaceholder}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                aria-label="İkon veya emoji ara"
+                aria-label={t.searchPlaceholder}
               />
-              <span className="kbd-hint">/</span>
+              <span className="kbd-hint">⌘K</span>
             </div>
 
-            <div className="pill-group" role="tablist" aria-label="Hızlı görünüm">
+            <div className="pill-group" role="tablist">
               <button
                 type="button"
                 className={`pill ${quickView === 'all' ? 'active' : ''}`}
                 onClick={() => setQuickView('all')}
               >
-                Tümü ({NEST_GLYPHS.length})
+                {t.all} ({allGlyphs.length})
               </button>
               <button
                 type="button"
                 className={`pill ${quickView === 'popular' ? 'active' : ''}`}
                 onClick={() => setQuickView('popular')}
               >
-                Popüler
+                {t.popular}
               </button>
               <button
                 type="button"
                 className={`pill ${quickView === 'favorites' ? 'active' : ''}`}
                 onClick={() => setQuickView('favorites')}
               >
-                ★ Favoriler ({favorites.length})
+                ★ {t.favorites} ({favorites.length})
               </button>
               <button
                 type="button"
                 className={`pill ${quickView === 'recents' ? 'active' : ''}`}
                 onClick={() => setQuickView('recents')}
               >
-                Son Kullanılanlar ({recents.length})
+                {t.recents} ({recents.length})
               </button>
             </div>
           </div>
 
           <div className="toolbar-row">
-            <div className="pill-group" role="tablist" aria-label="Kategori filtresi">
+            <div className="pill-group" role="tablist">
               {GLYPH_CATEGORIES.map((cat) => (
                 <button
                   key={cat.id}
@@ -450,46 +575,30 @@ export function NestStudio() {
                   className={`pill ${category === cat.id ? 'active' : ''}`}
                   onClick={() => setCategory(cat.id)}
                 >
-                  {cat.label}
+                  {lang === 'en' ? CATEGORY_LABELS_EN[cat.id] || cat.label : cat.label}
                 </button>
               ))}
             </div>
 
             <div className="pill-group">
-              <button
-                type="button"
-                className={`pill ${kindFilter === 'all' ? 'active' : ''}`}
-                onClick={() => setKindFilter('all')}
-              >
-                Hepsi
+              <button type="button" className={`pill ${kindFilter === 'all' ? 'active' : ''}`} onClick={() => setKindFilter('all')}>
+                {t.kindAll}
               </button>
-              <button
-                type="button"
-                className={`pill ${kindFilter === 'icon' ? 'active' : ''}`}
-                onClick={() => setKindFilter('icon')}
-              >
-                İkon
+              <button type="button" className={`pill ${kindFilter === 'icon' ? 'active' : ''}`} onClick={() => setKindFilter('icon')}>
+                {t.kindIcon}
               </button>
-              <button
-                type="button"
-                className={`pill ${kindFilter === 'emoji' ? 'active' : ''}`}
-                onClick={() => setKindFilter('emoji')}
-              >
-                Emoji
+              <button type="button" className={`pill ${kindFilter === 'emoji' ? 'active' : ''}`} onClick={() => setKindFilter('emoji')}>
+                {t.kindEmoji}
               </button>
-              <button
-                type="button"
-                className={`pill ${kindFilter === 'animated' ? 'active' : ''}`}
-                onClick={() => setKindFilter('animated')}
-              >
-                Animasyon
+              <button type="button" className={`pill ${kindFilter === 'animated' ? 'active' : ''}`} onClick={() => setKindFilter('animated')}>
+                {t.kindAnimated}
               </button>
             </div>
           </div>
 
           <div className="customizer">
             <label className="control-item">
-              <span>Boyut: {size}px</span>
+              <span>{t.size}: {size}px</span>
               <input
                 type="range"
                 min={16}
@@ -501,7 +610,7 @@ export function NestStudio() {
             </label>
 
             <label className="control-item">
-              <span>Kalınlık: {strokeWidth}</span>
+              <span>{t.stroke}: {strokeWidth}</span>
               <input
                 type="range"
                 min={1.25}
@@ -513,16 +622,17 @@ export function NestStudio() {
             </label>
 
             <label className="control-item" style={{ cursor: 'pointer' }}>
-              <input
-                type="checkbox"
-                checked={duotone}
-                onChange={(e) => setDuotone(e.target.checked)}
-              />
-              <span>Duo-Tone</span>
+              <input type="checkbox" checked={duotone} onChange={(e) => setDuotone(e.target.checked)} />
+              <span>{t.duotone}</span>
+            </label>
+
+            <label className="control-item" style={{ cursor: 'pointer' }}>
+              <input type="checkbox" checked={a11y} onChange={(e) => setA11y(e.target.checked)} />
+              <span>{t.a11y}</span>
             </label>
 
             <div className="control-item">
-              <span>Renk:</span>
+              <span>{t.color}:</span>
               <div className="color-dots">
                 {[...PRESET_COLORS, ...customColors].map((preset) => (
                   <button
@@ -537,16 +647,15 @@ export function NestStudio() {
                     }}
                     title={preset}
                     onClick={() => setColor(preset)}
-                    aria-label={`Renk ${preset}`}
+                    aria-label={`Color ${preset}`}
                   />
                 ))}
                 <input
                   type="color"
                   value={color === 'currentColor' ? '#38bdf8' : color}
                   onChange={(e) => setColor(e.target.value)}
-                  title="Özel marka rengi seç"
                   style={{ width: 24, height: 24, border: 'none', background: 'transparent', cursor: 'pointer', padding: 0 }}
-                  aria-label="Özel renk seç"
+                  aria-label="Custom color"
                 />
                 {color !== 'currentColor' && !PRESET_COLORS.includes(color) && !customColors.includes(color) && (
                   <button
@@ -555,20 +664,18 @@ export function NestStudio() {
                     style={{ height: 24, padding: '0 8px', fontSize: 11 }}
                     onClick={() => saveColorToPalette(color)}
                   >
-                    + Palete Kaydet
+                    {t.savePalette}
                   </button>
                 )}
               </div>
             </div>
 
             <div style={{ marginLeft: 'auto', display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              <button
-                type="button"
-                className="btn"
-                style={{ height: 28, fontSize: 12 }}
-                onClick={downloadAllThemeZip}
-              >
-                Tüm Seti .ZIP İndir
+              <button type="button" className="btn" style={{ height: 28, fontSize: 12 }} onClick={() => fileInputRef.current?.click()}>
+                {t.importSvg}
+              </button>
+              <button type="button" className="btn" style={{ height: 28, fontSize: 12 }} onClick={downloadAllThemeZip}>
+                {t.downloadAllZip}
               </button>
               <button
                 type="button"
@@ -576,18 +683,52 @@ export function NestStudio() {
                 style={{ height: 28, fontSize: 12 }}
                 onClick={() => copyText(window.location.href, 'share-url')}
               >
-              {copiedLabel === 'share-url' ? 'Link Kopyalandı ✓' : 'Ayarları Paylaş'}
+                {copiedLabel === 'share-url' ? t.linkCopied : t.shareSettings}
               </button>
             </div>
+          </div>
+
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".svg"
+            multiple
+            hidden
+            onChange={(e) => importSvgFiles(e.target.files)}
+          />
+          <div
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDragActive(true);
+            }}
+            onDragLeave={() => setDragActive(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDragActive(false);
+              importSvgFiles(e.dataTransfer.files);
+            }}
+            onClick={() => fileInputRef.current?.click()}
+            style={{
+              padding: '8px 12px',
+              borderRadius: 8,
+              border: `1px dashed ${dragActive ? 'var(--accent)' : 'var(--border)'}`,
+              background: dragActive ? 'var(--accent-soft)' : 'transparent',
+              fontSize: 12,
+              color: 'var(--text-subtle)',
+              textAlign: 'center',
+              cursor: 'pointer',
+            }}
+          >
+            {t.dropHint}
           </div>
         </section>
 
         {filteredGlyphs.length === 0 ? (
           <div className="empty-state">
-            <p>Eşleşen ikon veya emoji bulunamadı.</p>
+            <p>{t.emptySearch}</p>
           </div>
         ) : (
-          <section className="glyph-grid" aria-label="İkon ve emoji listesi">
+          <section className="glyph-grid" aria-label="Icon and emoji grid">
             {filteredGlyphs.map((item) => {
               const isFav = favorites.includes(item.id);
               const inTray = trayIds.includes(item.id);
@@ -612,7 +753,7 @@ export function NestStudio() {
                     <button
                       type="button"
                       className={`mini-btn ${isFav ? 'active' : ''}`}
-                      title="Favoriye ekle"
+                      title={t.favorites}
                       onClick={() => toggleFavorite(item.id)}
                     >
                       ★
@@ -620,7 +761,7 @@ export function NestStudio() {
                     <button
                       type="button"
                       className={`mini-btn ${inTray ? 'active' : ''}`}
-                      title="Koleksiyon sepetine ekle"
+                      title="Add to collection"
                       onClick={() => toggleTray(item.id)}
                     >
                       {inTray ? '✓' : '+'}
@@ -637,12 +778,32 @@ export function NestStudio() {
           </section>
         )}
 
+        <section className="docs">
+          <h2>{t.packsTitle}</h2>
+          <p style={{ color: 'var(--text-muted)', fontSize: 14, marginBottom: 16 }}>{t.packsSub}</p>
+          <div className="docs-grid">
+            {STARTER_PACKS.map((pack) => (
+              <article key={pack.id} className="doc-card">
+                <h3>{lang === 'en' ? pack.nameEn : pack.nameTr}</h3>
+                <p>{lang === 'en' ? pack.descEn : pack.descTr}</p>
+                <div style={{ display: 'flex', gap: 8, marginTop: 'auto' }}>
+                  <button type="button" className="btn btn-primary" onClick={() => downloadPackZip(pack)}>
+                    .ZIP ({pack.glyphIds.length})
+                  </button>
+                  <button type="button" className="btn" onClick={() => downloadPackTsx(pack)}>
+                    .TSX
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
         <section id="kullanim" className="docs">
-          <h2>CLI, CDN, Tailwind &amp; Açık Kaynak Entegrasyonu</h2>
+          <h2>CLI, CDN &amp; Tailwind Integration</h2>
           <div className="docs-grid">
             <article className="doc-card">
-              <h3>1. CLI ile Doğrudan Ekle</h3>
-              <p>Seçtiğin ikonu doğrudan projendeki bileşen klasörüne indir:</p>
+              <h3>1. CLI</h3>
               <pre className="code-block">
 {`npx nestui list
 npx nestui add terminal --dir src/components/icons`}
@@ -650,18 +811,15 @@ npx nestui add terminal --dir src/components/icons`}
             </article>
 
             <article className="doc-card">
-              <h3>2. Markdown README &amp; Raw SVG CDN</h3>
-              <p>GitHub README veya dokümanlarda doğrudan URL üzerinden kullan:</p>
+              <h3>2. Raw SVG CDN &amp; Manifest</h3>
               <pre className="code-block">
 {`![Ship](https://nestui.emirhnnince.dev/api/svg/emoji-ship?size=24)
-# JSON Manifest (Raycast / VS Code):
-GET /api/manifest.json`}
+GET https://nestui.emirhnnince.dev/api/manifest.json`}
               </pre>
             </article>
 
             <article className="doc-card">
-              <h3>3. Tailwind CSS Eklentisi</h3>
-              <p>CSS mask tabanlı tek satır Tailwind kullanımı:</p>
+              <h3>3. Tailwind CSS Plugin</h3>
               <pre className="code-block">{TAILWIND_PLUGIN_SNIPPET}</pre>
             </article>
           </div>
@@ -669,9 +827,7 @@ GET /api/manifest.json`}
       </main>
 
       <footer className="container footer">
-        <span>
-          NestUI · Emirhan İnce tarafından geliştirilen açık kaynak devtool projesi (MIT).
-        </span>
+        <span>{t.footerText}</span>
         <span>
           <a href="https://emirhnnince.dev" target="_blank" rel="noopener noreferrer">
             emirhnnince.dev
@@ -680,18 +836,18 @@ GET /api/manifest.json`}
       </footer>
 
       {trayIds.length > 0 && (
-        <div className="tray-bar" role="region" aria-label="Seçili koleksiyon">
+        <div className="tray-bar" role="region" aria-label="Selected collection">
           <span style={{ fontSize: 13, fontWeight: 600 }}>
-            {trayIds.length} öğe seçildi
+            {trayIds.length} {t.selectedItems}
           </span>
           <button type="button" className="btn btn-primary" onClick={downloadTrayZip}>
-            .ZIP İndir
+            .ZIP
           </button>
           <button type="button" className="btn" onClick={downloadTrayBarrel}>
-            icons.tsx İndir
+            icons.tsx
           </button>
           <button type="button" className="btn" onClick={() => setTrayIds([])}>
-            Temizle
+            {t.clear}
           </button>
         </div>
       )}
@@ -709,7 +865,7 @@ GET /api/manifest.json`}
               <div>
                 <h2 style={{ fontSize: 18, fontWeight: 700 }}>{selected.name}</h2>
                 <p style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 2 }}>
-                  {selected.description} · <code>{selected.shortcode}</code>
+                  <code>{selected.shortcode}</code>
                   {byteStats && (
                     <span>
                       {' '}
@@ -719,34 +875,57 @@ GET /api/manifest.json`}
                 </p>
               </div>
               <button type="button" className="btn" onClick={() => setSelected(null)}>
-                Kapat
+                {t.close}
               </button>
             </div>
 
             <div className="modal-stage">
-              <div className="stage-box">{renderGlyphSvg(selected, Math.max(size, 40))}</div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 13 }}>
+              <div className="stage-box">{renderGlyphSvg(selected, Math.max(size, 40), true)}</div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: 13, flex: 1 }}>
                 <div>
-                  <strong>Etiketler:</strong> {selected.tags.join(', ')}
+                  <strong>Tags:</strong> {selected.tags.join(', ')}
                 </div>
-                <div>
-                  <strong>CDN URL:</strong>{' '}
-                  <code>/api/svg/{selected.id}</code>
-                </div>
+                {selectedLayers.length > 0 && (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                    <strong>{t.layerColors}:</strong>
+                    {selectedLayers.map((layer) => (
+                      <input
+                        key={layer.index}
+                        type="color"
+                        value={layer.currentColor.startsWith('#') ? layer.currentColor : '#38bdf8'}
+                        title={`${layer.tag} #${layer.index + 1}`}
+                        onChange={(e) =>
+                          setLayerColors((prev) => ({ ...prev, [layer.index]: e.target.value }))
+                        }
+                        style={{ width: 22, height: 22, border: 'none', background: 'transparent', cursor: 'pointer', padding: 0 }}
+                      />
+                    ))}
+                    {Object.keys(layerColors).length > 0 && (
+                      <button
+                        type="button"
+                        className="btn"
+                        style={{ height: 24, padding: '0 8px', fontSize: 11 }}
+                        onClick={() => setLayerColors({})}
+                      >
+                        {t.resetLayers}
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
 
-            <div className="preview-strip" aria-label="Canlı bileşen önizlemesi">
+            <div className="preview-strip" aria-label="Live component preview">
               <button type="button" className="btn btn-primary">
-                {renderGlyphSvg(selected, 16)}
-                <span>Deploy Et</span>
+                {renderGlyphSvg(selected, 16, true)}
+                <span>Deploy</span>
               </button>
               <span className="preview-badge">
-                {renderGlyphSvg(selected, 14)}
-                <span>v0.2.0 Hazır</span>
+                {renderGlyphSvg(selected, 14, true)}
+                <span>v0.3.0 Ready</span>
               </span>
               <span className="preview-terminal">
-                {renderGlyphSvg(selected, 14)}
+                {renderGlyphSvg(selected, 14, true)}
                 <span>$ nestui add {selected.id}</span>
               </span>
             </div>
@@ -782,28 +961,61 @@ GET /api/manifest.json`}
                 className="btn btn-primary"
                 onClick={() => copyText(activeCode, 'code', selected.id)}
               >
-                {copiedLabel === 'code' ? 'Kopyalandı ✓' : 'Kodu Kopyala'}
+                {copiedLabel === 'code' ? t.copied : t.copyCode}
               </button>
               <button
                 type="button"
                 className="btn"
                 onClick={() => copyText(buildFigmaSvg(selected, exportOpts), 'figma', selected.id)}
               >
-                {copiedLabel === 'figma' ? 'Figma Kopyalandı ✓' : 'Figma SVG Kopyala'}
-              </button>
-              <button
-                type="button"
-                className="btn"
-                onClick={() => copyText(selected.shortcode, 'short')}
-              >
-                {copiedLabel === 'short' ? 'Shortcode ✓' : 'Shortcode'}
+                {copiedLabel === 'figma' ? t.figmaCopied : t.copyFigma}
               </button>
               <button
                 type="button"
                 className="btn"
                 onClick={() => downloadFile(`${selected.id}.svg`, buildRawSvg(selected, exportOpts), 'image/svg+xml')}
               >
-                .svg İndir
+                .SVG
+              </button>
+              <select
+                value={rasterScale}
+                onChange={(e) => setRasterScale(Number(e.target.value) as 24 | 48 | 96 | 128)}
+                style={{
+                  height: 34,
+                  padding: '0 8px',
+                  borderRadius: 8,
+                  border: '1px solid var(--border)',
+                  background: 'var(--bg)',
+                  color: 'var(--text)',
+                  fontSize: 12,
+                }}
+                aria-label="Raster size"
+              >
+                <option value={24}>1x (24px)</option>
+                <option value={48}>2x (48px)</option>
+                <option value={96}>4x (96px)</option>
+                <option value={128}>128px</option>
+              </select>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => downloadRasterIcon(buildRawSvg(selected, exportOpts), selected.id, 'png', rasterScale)}
+              >
+                .PNG
+              </button>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => downloadRasterIcon(buildRawSvg(selected, exportOpts), selected.id, 'webp', rasterScale)}
+              >
+                .WebP
+              </button>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => downloadRasterIcon(buildRawSvg(selected, exportOpts), selected.id, 'ico', 64)}
+              >
+                .ICO
               </button>
             </div>
           </div>

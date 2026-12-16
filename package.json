@@ -10,7 +10,8 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "hub:sync": "node scripts/hub-sync.mjs"
+    "hub:sync": "node scripts/hub-sync.mjs",
+    "test": "node scripts/test-glyphs.mjs"
   },
   "dependencies": {
     "next": "14.2.18",
