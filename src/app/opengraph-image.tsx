@@ -1,8 +1,8 @@
-/** Generates a 1200x630 OpenGraph social preview image with the NestUI brand logo. */
+/** Generates a 1200x630 OpenGraph social preview image with the Origami N + UI NestUI logo. */
 import { ImageResponse } from 'next/og';
 
 export const runtime = 'edge';
-export const alt = 'NestUI — Yazılımcılar İçin Açık Kaynak Emoji & İkon Kütüphanesi';
+export const alt = 'NestUI — Open-Source Emoji & Icon Library for Developers';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
@@ -23,18 +23,30 @@ export default function OpenGraphImage() {
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '18px' }}>
-          <svg width="56" height="56" viewBox="0 0 36 36" fill="none">
+          <svg width="60" height="60" viewBox="0 0 40 40" fill="none">
             <defs>
-              <linearGradient id="og-grad" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+              <linearGradient id="og-left" x1="9.5" y1="7" x2="14.5" y2="26.5" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stopColor="#7DD3FC" />
+                <stop offset="100%" stopColor="#0284C7" />
+              </linearGradient>
+              <linearGradient id="og-diag" x1="10" y1="8" x2="30" y2="26" gradientUnits="userSpaceOnUse">
                 <stop offset="0%" stopColor="#38BDF8" />
                 <stop offset="100%" stopColor="#6366F1" />
               </linearGradient>
+              <linearGradient id="og-right" x1="25.5" y1="7" x2="30.5" y2="26.5" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stopColor="#38BDF8" />
+                <stop offset="100%" stopColor="#4F46E5" />
+              </linearGradient>
             </defs>
-            <rect x="2" y="2" width="32" height="32" rx="9" fill="url(#og-grad)" />
-            <path d="M11 24.5V11.5L18 19.5L25 11.5V24.5" stroke="#09090B" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
-            <circle cx="18" cy="24.5" r="2.2" fill="#09090B" />
+            <rect x="1" y="1" width="38" height="38" rx="9" fill="#141418" stroke="#27272A" strokeWidth="1.2" />
+            <polygon points="9.5,26.5 9.5,10 14.5,7.2 14.5,23.7" fill="url(#og-left)" />
+            <polygon points="25.5,26.5 25.5,10 30.5,7.2 30.5,23.7" fill="url(#og-right)" />
+            <polygon points="9.5,10 14.5,7.2 30.5,23.7 25.5,26.5" fill="url(#og-diag)" />
+            <polygon points="14.5,7.2 20.5,13.4 16.2,17.2 9.5,10" fill="#E0F2FE" fillOpacity="0.32" />
+            <path d="M16 29.5V32.4C16 33.4 16.7 34.1 17.7 34.1C18.7 34.1 19.4 33.4 19.4 32.4V29.5" stroke="#FAFAFA" strokeWidth="1.55" strokeLinecap="round" />
+            <path d="M22.5 29.5V34.1" stroke="#FAFAFA" strokeWidth="1.55" strokeLinecap="round" />
           </svg>
-          <span style={{ fontSize: '32px', fontWeight: 800, letterSpacing: '-0.03em' }}>
+          <span style={{ fontSize: '34px', fontWeight: 800, letterSpacing: '-0.03em' }}>
             NestUI
           </span>
           <span
@@ -54,15 +66,15 @@ export default function OpenGraphImage() {
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', maxWidth: '920px' }}>
           <div style={{ fontSize: '62px', fontWeight: 800, lineHeight: 1.1, letterSpacing: '-0.03em' }}>
-            Yazılımcılar için özel emoji &amp; ikon kütüphanesi.
+            Custom emoji &amp; icon library built for developers.
           </div>
           <div style={{ fontSize: '26px', color: '#94a3b8', lineHeight: 1.4 }}>
-            Sıfır bağımlılık · Tek tıkla SVG, React/JSX, Vue ve CSS · Mobil &amp; Masaüstü Uyumlu
+            Zero-dependency · 131+ Icons &amp; Dev Emojis · SVG, React, Vue, Svelte, PNG &amp; Figma
           </div>
         </div>
 
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: '#64748b', fontSize: '20px' }}>
-          <span>emirhnnince.dev</span>
+          <span>nestui.emirhnnince.dev</span>
           <span>TypeScript · React · SVG</span>
         </div>
       </div>
