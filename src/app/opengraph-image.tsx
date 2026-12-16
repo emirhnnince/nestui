@@ -1,5 +1,6 @@
 /** Generates a 1200x630 OpenGraph social preview image with the Origami N + UI NestUI logo. */
 import { ImageResponse } from 'next/og';
+import { NEST_GLYPHS } from '@/data/glyphs';
 
 export const runtime = 'edge';
 export const alt = 'NestUI — Open-Source Emoji & Icon Library for Developers';
@@ -69,7 +70,7 @@ export default function OpenGraphImage() {
             Custom emoji &amp; icon library built for developers.
           </div>
           <div style={{ fontSize: '26px', color: '#94a3b8', lineHeight: 1.4 }}>
-            Zero-dependency · 131+ Icons &amp; Dev Emojis · SVG, React, Vue, Svelte, PNG &amp; Figma
+            Zero-dependency · {NEST_GLYPHS.length}+ Icons &amp; Dev Emojis · SVG, React, Vue, Svelte, PNG &amp; Figma
           </div>
         </div>
 
