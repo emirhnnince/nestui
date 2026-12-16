@@ -1,8 +1,16 @@
-/** NestUI glyph definitions: developer-focused vector icons and custom dev emojis. */
+/** NestUI glyph definitions: developer-focused vector icons, animated glyphs, tech stack, keycaps, and custom dev emojis. */
 
-export type GlyphKind = 'icon' | 'emoji';
+export type GlyphKind = 'icon' | 'emoji' | 'animated';
 
-export type GlyphCategory = 'dev' | 'git' | 'ai' | 'status' | 'emoji';
+export type GlyphCategory =
+  | 'dev'
+  | 'git'
+  | 'ai'
+  | 'status'
+  | 'stack'
+  | 'keys'
+  | 'animated'
+  | 'emoji';
 
 export interface NestGlyphItem {
   id: string;
@@ -12,10 +20,10 @@ export interface NestGlyphItem {
   category: GlyphCategory;
   tags: string[];
   viewBox: string;
-  /** Inner SVG markup (paths, circles, rects, etc.) */
   svgContent: string;
-  /** Whether strokeWidth customization applies (true for line icons, false for filled emojis) */
   supportsStroke: boolean;
+  supportsDuotone?: boolean;
+  duotoneContent?: string;
   description: string;
 }
 
@@ -25,6 +33,9 @@ export const GLYPH_CATEGORIES: { id: GlyphCategory | 'all'; label: string }[] = 
   { id: 'git', label: 'Git & Sürüm' },
   { id: 'ai', label: 'AI & Otomasyon' },
   { id: 'status', label: 'Durum & Sistem' },
+  { id: 'stack', label: 'Tech Stack' },
+  { id: 'keys', label: 'Klavye Tuşları' },
+  { id: 'animated', label: 'Animasyonlu' },
   { id: 'emoji', label: 'Dev Emojileri' },
 ];
 
@@ -41,6 +52,8 @@ export const NEST_GLYPHS: NestGlyphItem[] = [
     tags: ['terminal', 'cli', 'shell', 'bash', 'komut', 'konsol'],
     viewBox: '0 0 24 24',
     supportsStroke: true,
+    supportsDuotone: true,
+    duotoneContent: `<rect x="3" y="4" width="18" height="16" rx="2.5" stroke="none" />`,
     description: 'CLI ve terminal komut arayüzleri için.',
     svgContent: `<rect x="3" y="4" width="18" height="16" rx="2.5" /><path d="M7.5 9.5L10.5 12L7.5 14.5" /><path d="M12.5 14.5H16.5" />`,
   },
@@ -65,6 +78,8 @@ export const NEST_GLYPHS: NestGlyphItem[] = [
     tags: ['api', 'endpoint', 'rest', 'graphql', 'bağlantı', 'webhook'],
     viewBox: '0 0 24 24',
     supportsStroke: true,
+    supportsDuotone: true,
+    duotoneContent: `<path d="M7 6H17V10.5C17 13.2614 14.7614 15.5 12 15.5C9.23858 15.5 7 13.2614 7 10.5V6Z" stroke="none" />`,
     description: 'API uç noktaları ve servis bağlantıları.',
     svgContent: `<path d="M9 6V3" /><path d="M15 6V3" /><path d="M7 6H17V10.5C17 13.2614 14.7614 15.5 12 15.5C9.23858 15.5 7 13.2614 7 10.5V6Z" /><path d="M12 15.5V21" />`,
   },
@@ -77,6 +92,8 @@ export const NEST_GLYPHS: NestGlyphItem[] = [
     tags: ['npm', 'package', 'paket', 'sdk', 'modül', 'kütüphane'],
     viewBox: '0 0 24 24',
     supportsStroke: true,
+    supportsDuotone: true,
+    duotoneContent: `<path d="M12 3L20 7.5V16.5L12 21L4 16.5V7.5L12 3Z" stroke="none" />`,
     description: 'npm paketleri, SDK ve modül dağıtımları.',
     svgContent: `<path d="M12 3L20 7.5V16.5L12 21L4 16.5V7.5L12 3Z" /><path d="M12 12L20 7.5" /><path d="M12 12V21" /><path d="M12 12L4 7.5" /><path d="M16 5.25L8 9.75" />`,
   },
@@ -89,6 +106,8 @@ export const NEST_GLYPHS: NestGlyphItem[] = [
     tags: ['bug', 'hata', 'debug', 'issue', 'sentry', 'trace'],
     viewBox: '0 0 24 24',
     supportsStroke: true,
+    supportsDuotone: true,
+    duotoneContent: `<rect x="8" y="8" width="8" height="11" rx="4" stroke="none" />`,
     description: 'Hata takibi, debug ve issue etiketleri.',
     svgContent: `<rect x="8" y="8" width="8" height="11" rx="4" /><path d="M9.5 8V6.5C9.5 5.12 10.62 4 12 4C13.38 4 14.5 5.12 14.5 6.5V8" /><path d="M4 11H8" /><path d="M16 11H20" /><path d="M4.5 16L8 14.5" /><path d="M19.5 16L16 14.5" /><path d="M5 7L8.2 9" /><path d="M19 7L15.8 9" />`,
   },
@@ -141,6 +160,8 @@ export const NEST_GLYPHS: NestGlyphItem[] = [
     tags: ['git', 'commit', 'hash', 'snapshot', 'kayıt'],
     viewBox: '0 0 24 24',
     supportsStroke: true,
+    supportsDuotone: true,
+    duotoneContent: `<circle cx="12" cy="12" r="3" stroke="none" />`,
     description: 'Git commit geçmişi ve sürüm noktaları.',
     svgContent: `<circle cx="12" cy="12" r="3" /><path d="M3 12H9" /><path d="M15 12H21" />`,
   },
@@ -189,6 +210,8 @@ export const NEST_GLYPHS: NestGlyphItem[] = [
     tags: ['release', 'tag', 'sürüm', 'v1', 'deploy'],
     viewBox: '0 0 24 24',
     supportsStroke: true,
+    supportsDuotone: true,
+    duotoneContent: `<path d="M4 11.5V5.5C4 4.67 4.67 4 5.5 4H11.5L19.5 12C20.2 12.7 20.2 13.8 19.5 14.5L14.5 19.5C13.8 20.2 12.7 20.2 12 19.5L4 11.5Z" stroke="none" />`,
     description: 'Sürüm etiketleri ve yayın notları.',
     svgContent: `<path d="M4 11.5V5.5C4 4.67 4.67 4 5.5 4H11.5L19.5 12C20.2 12.7 20.2 13.8 19.5 14.5L14.5 19.5C13.8 20.2 12.7 20.2 12 19.5L4 11.5Z" /><circle cx="8.5" cy="8.5" r="1.25" />`,
   },
@@ -201,6 +224,8 @@ export const NEST_GLYPHS: NestGlyphItem[] = [
     tags: ['diff', 'karşılaştır', 'değişiklik', 'patch'],
     viewBox: '0 0 24 24',
     supportsStroke: true,
+    supportsDuotone: true,
+    duotoneContent: `<rect x="4" y="4" width="16" height="16" rx="2.5" stroke="none" />`,
     description: 'Kod farkları ve patch görünümleri.',
     svgContent: `<rect x="4" y="4" width="16" height="16" rx="2.5" /><path d="M12 7.5V12.5" /><path d="M9.5 10H14.5" /><path d="M9.5 16H14.5" />`,
   },
@@ -217,6 +242,8 @@ export const NEST_GLYPHS: NestGlyphItem[] = [
     tags: ['ai', 'yapay zeka', 'spark', 'llm', 'prompt', 'sihir'],
     viewBox: '0 0 24 24',
     supportsStroke: true,
+    supportsDuotone: true,
+    duotoneContent: `<path d="M12 3L14.2 8.8L20 11L14.2 13.2L12 19L9.8 13.2L4 11L9.8 8.8L12 3Z" stroke="none" />`,
     description: 'Yapay zeka aksiyonları ve akıllı öneriler.',
     svgContent: `<path d="M12 3L14.2 8.8L20 11L14.2 13.2L12 19L9.8 13.2L4 11L9.8 8.8L12 3Z" /><path d="M18.5 16.5L19.3 18.7L21.5 19.5L19.3 20.3L18.5 22.5L17.7 20.3L15.5 19.5L17.7 18.7L18.5 16.5Z" />`,
   },
@@ -229,6 +256,8 @@ export const NEST_GLYPHS: NestGlyphItem[] = [
     tags: ['agent', 'bot', 'asistan', 'otomasyon', 'otomata'],
     viewBox: '0 0 24 24',
     supportsStroke: true,
+    supportsDuotone: true,
+    duotoneContent: `<rect x="4" y="7" width="16" height="12" rx="3" stroke="none" />`,
     description: 'Otonom ajanlar ve bot iş akışları.',
     svgContent: `<rect x="4" y="7" width="16" height="12" rx="3" /><path d="M12 3V7" /><circle cx="12" cy="2.5" r="1" /><circle cx="9" cy="12.5" r="1.2" /><circle cx="15" cy="12.5" r="1.2" /><path d="M9.5 16H14.5" />`,
   },
@@ -265,6 +294,8 @@ export const NEST_GLYPHS: NestGlyphItem[] = [
     tags: ['token', 'context', 'maliyet', 'kredi', 'coin'],
     viewBox: '0 0 24 24',
     supportsStroke: true,
+    supportsDuotone: true,
+    duotoneContent: `<circle cx="12" cy="12" r="8" stroke="none" />`,
     description: 'Token sayacı ve API kullanım göstergeleri.',
     svgContent: `<circle cx="12" cy="12" r="8" /><path d="M12 7.5V16.5" /><path d="M8.5 10H15.5" /><path d="M9.5 14H14.5" />`,
   },
@@ -293,6 +324,8 @@ export const NEST_GLYPHS: NestGlyphItem[] = [
     tags: ['güvenlik', 'security', 'shield', 'koruma', 'auth'],
     viewBox: '0 0 24 24',
     supportsStroke: true,
+    supportsDuotone: true,
+    duotoneContent: `<path d="M12 3L19 6V11.5C19 16.2 16 19.7 12 21C8 19.7 5 16.2 5 11.5V6L12 3Z" stroke="none" />`,
     description: 'Güvenlik, doğrulama ve koruma katmanları.',
     svgContent: `<path d="M12 3L19 6V11.5C19 16.2 16 19.7 12 21C8 19.7 5 16.2 5 11.5V6L12 3Z" /><path d="M9.5 12L11.2 13.7L15 9.8" />`,
   },
@@ -317,6 +350,8 @@ export const NEST_GLYPHS: NestGlyphItem[] = [
     tags: ['database', 'veritabanı', 'sql', 'postgres', 'supabase'],
     viewBox: '0 0 24 24',
     supportsStroke: true,
+    supportsDuotone: true,
+    duotoneContent: `<ellipse cx="12" cy="6.5" rx="7" ry="2.5" stroke="none" />`,
     description: 'PostgreSQL, Supabase ve veri katmanları.',
     svgContent: `<ellipse cx="12" cy="6.5" rx="7" ry="2.5" /><path d="M5 6.5V12C5 13.38 8.13 14.5 12 14.5C15.87 14.5 19 13.38 19 12V6.5" /><path d="M5 12V17.5C5 18.88 8.13 20 12 20C15.87 20 19 18.88 19 17.5V12" />`,
   },
@@ -329,6 +364,8 @@ export const NEST_GLYPHS: NestGlyphItem[] = [
     tags: ['server', 'sunucu', 'node', 'vercel', 'cloud'],
     viewBox: '0 0 24 24',
     supportsStroke: true,
+    supportsDuotone: true,
+    duotoneContent: `<rect x="4" y="4" width="16" height="6.5" rx="2" stroke="none" />`,
     description: 'Sunucu, edge node ve cloud altyapısı.',
     svgContent: `<rect x="4" y="4" width="16" height="6.5" rx="2" /><rect x="4" y="13.5" width="16" height="6.5" rx="2" /><circle cx="8" cy="7.25" r="1" /><circle cx="8" cy="16.75" r="1" /><path d="M14 7.25H16.5" /><path d="M14 16.75H16.5" />`,
   },
@@ -341,6 +378,8 @@ export const NEST_GLYPHS: NestGlyphItem[] = [
     tags: ['success', 'ok', 'başarılı', 'onay', 'test passed'],
     viewBox: '0 0 24 24',
     supportsStroke: true,
+    supportsDuotone: true,
+    duotoneContent: `<circle cx="12" cy="12" r="8.5" stroke="none" />`,
     description: 'Başarılı build, test ve doğrulama durumu.',
     svgContent: `<circle cx="12" cy="12" r="8.5" /><path d="M8.5 12.2L10.8 14.5L15.8 9.5" />`,
   },
@@ -353,6 +392,8 @@ export const NEST_GLYPHS: NestGlyphItem[] = [
     tags: ['warning', 'uyarı', 'alert', 'dikkat'],
     viewBox: '0 0 24 24',
     supportsStroke: true,
+    supportsDuotone: true,
+    duotoneContent: `<path d="M12 4L20.5 19H3.5L12 4Z" stroke="none" />`,
     description: 'Uyarı bannerları ve log seviyeleri.',
     svgContent: `<path d="M12 4L20.5 19H3.5L12 4Z" /><path d="M12 10V13.5" /><circle cx="12" cy="16.3" r="0.7" />`,
   },
@@ -370,7 +411,175 @@ export const NEST_GLYPHS: NestGlyphItem[] = [
   },
 
   // ========================
-  // GELİŞTİRİCİ EMOJİLERİ (Custom Vector Dev Emojis)
+  // TECH STACK & MARKA ROZETLERİ
+  // ========================
+  {
+    id: 'stack-ts',
+    name: 'NestTypeScript',
+    shortcode: ':nest-ts:',
+    kind: 'icon',
+    category: 'stack',
+    tags: ['typescript', 'ts', 'javascript', 'stack', 'dil'],
+    viewBox: '0 0 24 24',
+    supportsStroke: true,
+    supportsDuotone: true,
+    duotoneContent: `<rect x="3" y="3" width="18" height="18" rx="3" stroke="none" />`,
+    description: 'TypeScript projeleri ve tip güvenliği rozeti.',
+    svgContent: `<rect x="3" y="3" width="18" height="18" rx="3" /><path d="M7.5 10.5H12.5" /><path d="M10 10.5V16.5" /><path d="M17.5 11.5C17.5 10.67 16.6 10.2 15.6 10.2C14.5 10.2 13.8 10.8 13.8 11.6C13.8 13.2 17.5 12.6 17.5 14.8C17.5 15.8 16.6 16.5 15.5 16.5C14.3 16.5 13.6 15.9 13.5 15.2" />`,
+  },
+  {
+    id: 'stack-vercel',
+    name: 'NestVercel',
+    shortcode: ':nest-vercel:',
+    kind: 'icon',
+    category: 'stack',
+    tags: ['vercel', 'nextjs', 'deploy', 'cloud', 'stack'],
+    viewBox: '0 0 24 24',
+    supportsStroke: true,
+    supportsDuotone: true,
+    duotoneContent: `<path d="M12 4L21 19.5H3L12 4Z" stroke="none" />`,
+    description: 'Vercel & Next.js dağıtım rozeti.',
+    svgContent: `<path d="M12 4L21 19.5H3L12 4Z" />`,
+  },
+  {
+    id: 'stack-supabase',
+    name: 'NestSupabase',
+    shortcode: ':nest-supabase:',
+    kind: 'icon',
+    category: 'stack',
+    tags: ['supabase', 'postgres', 'auth', 'baas', 'stack'],
+    viewBox: '0 0 24 24',
+    supportsStroke: true,
+    supportsDuotone: true,
+    duotoneContent: `<path d="M13 3L5 14H12L11 21L19 10H12L13 3Z" stroke="none" />`,
+    description: 'Supabase veritabanı ve edge fonksiyonları.',
+    svgContent: `<path d="M13 3L5 14H12L11 21L19 10H12L13 3Z" />`,
+  },
+  {
+    id: 'stack-docker',
+    name: 'NestDocker',
+    shortcode: ':nest-docker:',
+    kind: 'icon',
+    category: 'stack',
+    tags: ['docker', 'container', 'konteyner', 'devops', 'stack'],
+    viewBox: '0 0 24 24',
+    supportsStroke: true,
+    description: 'Container, Docker ve DevOps altyapıları.',
+    svgContent: `<path d="M3 13.5H20.5C20 17 17 19.5 12 19.5C6.5 19.5 3.5 17 3 13.5Z" /><rect x="6" y="9.5" width="3" height="3" /><rect x="10" y="9.5" width="3" height="3" /><rect x="14" y="9.5" width="3" height="3" /><rect x="10" y="5.5" width="3" height="3" />`,
+  },
+
+  // ========================
+  // KLAVYE TUŞLARI & KISAYOLLAR
+  // ========================
+  {
+    id: 'key-cmd',
+    name: 'NestCmdKey',
+    shortcode: ':nest-cmd:',
+    kind: 'icon',
+    category: 'keys',
+    tags: ['command', 'cmd', 'mac', 'kısayol', 'keycap', 'shortcut'],
+    viewBox: '0 0 24 24',
+    supportsStroke: true,
+    description: 'macOS Command (⌘) kısayol tuşu.',
+    svgContent: `<path d="M9 9V6.5C9 5.12 7.88 4 6.5 4C5.12 4 4 5.12 4 6.5C4 7.88 5.12 9 6.5 9H17.5C18.88 9 20 7.88 20 6.5C20 5.12 18.88 4 17.5 4C16.12 4 15 5.12 15 6.5V17.5C15 18.88 16.12 20 17.5 20C18.88 20 20 18.88 20 17.5C20 16.12 18.88 15 17.5 15H6.5C5.12 15 4 16.12 4 17.5C4 18.88 5.12 20 6.5 20C7.88 20 9 18.88 9 17.5V9Z" />`,
+  },
+  {
+    id: 'key-enter',
+    name: 'NestEnterKey',
+    shortcode: ':nest-enter:',
+    kind: 'icon',
+    category: 'keys',
+    tags: ['enter', 'return', 'submit', 'tuş', 'keycap'],
+    viewBox: '0 0 24 24',
+    supportsStroke: true,
+    supportsDuotone: true,
+    duotoneContent: `<rect x="3" y="4" width="18" height="16" rx="3" stroke="none" />`,
+    description: 'Enter / Return tuşu glifi.',
+    svgContent: `<rect x="3" y="4" width="18" height="16" rx="3" /><path d="M16 9V13H8.5" /><path d="M10.5 11L8.5 13L10.5 15" />`,
+  },
+  {
+    id: 'key-slash',
+    name: 'NestSlashKey',
+    shortcode: ':nest-slash:',
+    kind: 'icon',
+    category: 'keys',
+    tags: ['slash', 'arama', 'search', 'kısayol', 'keycap'],
+    viewBox: '0 0 24 24',
+    supportsStroke: true,
+    supportsDuotone: true,
+    duotoneContent: `<rect x="4" y="4" width="16" height="16" rx="3" stroke="none" />`,
+    description: 'Hızlı arama (/) kısayol tuşu.',
+    svgContent: `<rect x="4" y="4" width="16" height="16" rx="3" /><path d="M14 8L10 16" />`,
+  },
+  {
+    id: 'key-esc',
+    name: 'NestEscKey',
+    shortcode: ':nest-esc:',
+    kind: 'icon',
+    category: 'keys',
+    tags: ['esc', 'escape', 'kapat', 'tuş', 'keycap'],
+    viewBox: '0 0 24 24',
+    supportsStroke: true,
+    supportsDuotone: true,
+    duotoneContent: `<rect x="3" y="5" width="18" height="14" rx="3" stroke="none" />`,
+    description: 'Escape (Esc) çıkış tuşu.',
+    svgContent: `<rect x="3" y="5" width="18" height="14" rx="3" /><path d="M7.5 10H10.5M7.5 12H10M7.5 14H10.5M7.5 10V14" /><path d="M13 10.5C13 10 14.8 9.8 15 10.5C15.2 11.8 13 11.8 13 13.2C13 14 14.8 14.2 15.2 13.5" />`,
+  },
+
+  // ========================
+  // ANİMASYONLU SVG İKONLAR
+  // ========================
+  {
+    id: 'anim-spinner',
+    name: 'NestSpinner',
+    shortcode: ':nest-spin:',
+    kind: 'animated',
+    category: 'animated',
+    tags: ['loading', 'spinner', 'yükleniyor', 'animasyon', 'dönen'],
+    viewBox: '0 0 24 24',
+    supportsStroke: true,
+    description: 'CSS animasyonlu sıfır bağımlılıklı yükleme ikonu.',
+    svgContent: `<g class="nest-anim-spin"><circle cx="12" cy="12" r="8.5" stroke-dasharray="36 18" /></g>`,
+  },
+  {
+    id: 'anim-pulse',
+    name: 'NestPulseLive',
+    shortcode: ':nest-pulse:',
+    kind: 'animated',
+    category: 'animated',
+    tags: ['pulse', 'canlı', 'online', 'yayın', 'animasyon'],
+    viewBox: '0 0 24 24',
+    supportsStroke: true,
+    description: 'Canlı servis ve bağlantı nabız animasyonu.',
+    svgContent: `<circle cx="12" cy="12" r="3" /><circle cx="12" cy="12" r="7" class="nest-anim-pulse" />`,
+  },
+  {
+    id: 'anim-sync',
+    name: 'NestSyncSpin',
+    shortcode: ':nest-sync:',
+    kind: 'animated',
+    category: 'animated',
+    tags: ['sync', 'senkron', 'yenile', 'refresh', 'animasyon'],
+    viewBox: '0 0 24 24',
+    supportsStroke: true,
+    description: 'Senkronizasyon ve otomatik yenileme ikonu.',
+    svgContent: `<g class="nest-anim-spin"><path d="M4.5 12A7.5 7.5 0 0 1 18.2 7.8" /><path d="M19.5 12A7.5 7.5 0 0 1 5.8 16.2" /><path d="M18.5 4.5V8H15" /><path d="M5.5 19.5V16H9" /></g>`,
+  },
+  {
+    id: 'anim-typing',
+    name: 'NestTypingDots',
+    shortcode: ':nest-typing:',
+    kind: 'animated',
+    category: 'animated',
+    tags: ['typing', 'ai', 'yazıyor', 'bekle', 'animasyon'],
+    viewBox: '0 0 24 24',
+    supportsStroke: true,
+    description: 'AI yanıt bekliyor / yazıyor animasyonu.',
+    svgContent: `<circle cx="6.5" cy="12" r="1.5" class="nest-anim-dot-1" /><circle cx="12" cy="12" r="1.5" class="nest-anim-dot-2" /><circle cx="17.5" cy="12" r="1.5" class="nest-anim-dot-3" />`,
+  },
+
+  // ========================
+  // GELİŞTİRİCİ EMOJİLERİ & CONVENTIONAL COMMITS
   // ========================
   {
     id: 'emoji-ship',
@@ -441,7 +650,7 @@ export const NEST_GLYPHS: NestGlyphItem[] = [
     tags: ['melt', 'erime', 'debug', 'yorucu', 'komik', 'emoji'],
     viewBox: '0 0 24 24',
     supportsStroke: false,
-    description: 'Saatlerce süren CSS/TipScript hatası sonrası ruh hali.',
+    description: 'Saatlerce süren CSS/TypeScript hatası sonrası ruh hali.',
     svgContent: `<path d="M4 12C4 7.58 7.58 4 12 4C16.42 4 20 7.58 20 12C20 14.8 18.5 16.5 17.5 17.5C16.5 18.5 16.5 20.5 15 20.5C13.5 20.5 13.8 18.2 12.2 18.2C10.5 18.2 10.8 20.8 9.2 20.8C7.6 20.8 8 18.3 6.6 17.5C5.2 16.7 4 14.6 4 12Z" fill="#FBBF24" /><circle cx="9.2" cy="11" r="1.2" fill="#1E293B" /><circle cx="14.8" cy="11.5" r="1.2" fill="#1E293B" /><path d="M9.5 15C10.8 14.4 13.2 14.4 14.5 15.2" stroke="#1E293B" stroke-width="1.6" stroke-linecap="round" fill="none" />`,
   },
   {
@@ -491,5 +700,29 @@ export const NEST_GLYPHS: NestGlyphItem[] = [
     supportsStroke: false,
     description: 'Merge conflict veya beklenmedik breaking change anı.',
     svgContent: `<path d="M12 2.5L14.3 7.2L19.5 5.5L17.2 10.3L21.5 13.5L16.5 15.2L17.5 20.5L12.5 17.5L8 21L8.5 15.5L3 14L7.2 10.5L4.5 5.8L9.8 7.3L12 2.5Z" fill="#F43F5E" /><circle cx="12" cy="12" r="3" fill="#FEF08A" />`,
+  },
+  {
+    id: 'emoji-feat',
+    name: 'CommitFeatEmoji',
+    shortcode: ':nest-feat:',
+    kind: 'emoji',
+    category: 'emoji',
+    tags: ['feat', 'commit', 'özellik', 'conventional', 'emoji'],
+    viewBox: '0 0 24 24',
+    supportsStroke: false,
+    description: 'Conventional Commits: feat() yeni özellik emojisi.',
+    svgContent: `<rect x="3" y="4" width="18" height="16" rx="4" fill="#0EA5E9" /><path d="M12 7.5V16.5M7.5 12H16.5" stroke="#F0F9FF" stroke-width="2.5" stroke-linecap="round" />`,
+  },
+  {
+    id: 'emoji-perf',
+    name: 'CommitPerfEmoji',
+    shortcode: ':nest-perf:',
+    kind: 'emoji',
+    category: 'emoji',
+    tags: ['perf', 'hız', 'şimşek', 'commit', 'optimizasyon', 'emoji'],
+    viewBox: '0 0 24 24',
+    supportsStroke: false,
+    description: 'Conventional Commits: perf() performans iyileştirmesi emojisi.',
+    svgContent: `<circle cx="12" cy="12" r="9.5" fill="#F59E0B" /><path d="M13 5.5L7.5 13H12L11 18.5L16.5 11H12L13 5.5Z" fill="#FEF3C7" />`,
   },
 ];

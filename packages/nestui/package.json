@@ -1,0 +1,19 @@
+{
+  "name": "nestui",
+  "version": "0.2.0",
+  "description": "Yazılımcılar için sıfır bağımlılıklı özel SVG ikon ve geliştirici emoji kütüphanesi.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "bin": {
+    "nestui": "./bin/nestui.mjs"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "peerDependencies": {
+    "react": ">=18.0.0"
+  },
+  "keywords": ["icons", "emoji", "svg", "react", "devtool", "typescript"]
+}
