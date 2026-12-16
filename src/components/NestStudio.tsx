@@ -26,7 +26,7 @@ import { TAILWIND_PLUGIN_SNIPPET } from '@/lib/tailwind-plugin';
 import { buildZipBlob } from '@/lib/zip';
 
 type ExportFormat = 'svg' | 'react' | 'vue' | 'svelte' | 'astro' | 'solid' | 'css';
-type QuickView = 'all' | 'favorites' | 'recents';
+type QuickView = 'all' | 'popular' | 'favorites' | 'recents';
 
 const PRESET_COLORS = [
   'currentColor',
@@ -39,6 +39,7 @@ const PRESET_COLORS = [
 
 const LS_FAVS = 'nestui:favorites:v1';
 const LS_RECENTS = 'nestui:recents:v1';
+const LS_PALETTE = 'nestui:palette:v1';
 
 export function NestStudio() {
   const [query, setQuery] = useState('');
@@ -58,6 +59,8 @@ export function NestStudio() {
   const [favorites, setFavorites] = useState<string[]>([]);
   const [recents, setRecents] = useState<string[]>([]);
   const [trayIds, setTrayIds] = useState<string[]>([]);
+  const [popularIds, setPopularIds] = useState<string[]>([]);
+  const [customColors, setCustomColors] = useState<string[]>([]);
 
   const searchRef = useRef<HTMLInputElement>(null);
 
@@ -77,7 +80,20 @@ export function NestStudio() {
       if (Array.isArray(savedFavs)) setFavorites(savedFavs);
       const savedRecents = JSON.parse(localStorage.getItem(LS_RECENTS) || '[]');
       if (Array.isArray(savedRecents)) setRecents(savedRecents);
+      const savedPalette = JSON.parse(localStorage.getItem(LS_PALETTE) || '[]');
+      if (Array.isArray(savedPalette)) setCustomColors(savedPalette);
     } catch {}
+  }, []);
+
+  useEffect(() => {
+    fetch('/api/stats')
+      .then((r) => r.json())
+      .then((d) => {
+        if (Array.isArray(d.stats)) {
+          setPopularIds(d.stats.map((s: { glyph_id: string }) => s.glyph_id));
+        }
+      })
+      .catch(() => {});
   }, []);
 
   // Sync URL params cleanly
@@ -117,6 +133,7 @@ export function NestStudio() {
     return NEST_GLYPHS.filter((item) => {
       if (quickView === 'favorites' && !favorites.includes(item.id)) return false;
       if (quickView === 'recents' && !recents.includes(item.id)) return false;
+      if (quickView === 'popular' && !popularIds.includes(item.id)) return false;
       if (category !== 'all' && item.category !== category) return false;
       if (kindFilter !== 'all' && item.kind !== kindFilter) return false;
       if (!q) return true;
@@ -190,7 +207,35 @@ export function NestStudio() {
     setTrayIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   }
 
-  async function copyText(text: string, label: string) {
+  function trackUsage(id: string) {
+    fetch('/api/stats', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id }),
+    }).catch(() => {});
+  }
+
+  function saveColorToPalette(hex: string) {
+    if (hex === 'currentColor' || PRESET_COLORS.includes(hex) || customColors.includes(hex)) return;
+    const next = [hex, ...customColors].slice(0, 6);
+    setCustomColors(next);
+    try {
+      localStorage.setItem(LS_PALETTE, JSON.stringify(next));
+    } catch {}
+  }
+
+  function downloadAllThemeZip() {
+    const blob = buildZipBlob(
+      NEST_GLYPHS.map((g) => ({
+        name: `${g.id}.svg`,
+        content: buildRawSvg(g, exportOpts),
+      }))
+    );
+    downloadFile('nestui-full-theme.zip', blob);
+  }
+
+  async function copyText(text: string, label: string, glyphId?: string) {
+    if (glyphId) trackUsage(glyphId);
     try {
       await navigator.clipboard.writeText(text);
       setCopiedLabel(label);
@@ -374,6 +419,13 @@ export function NestStudio() {
               </button>
               <button
                 type="button"
+                className={`pill ${quickView === 'popular' ? 'active' : ''}`}
+                onClick={() => setQuickView('popular')}
+              >
+                Popüler
+              </button>
+              <button
+                type="button"
                 className={`pill ${quickView === 'favorites' ? 'active' : ''}`}
                 onClick={() => setQuickView('favorites')}
               >
@@ -472,7 +524,7 @@ export function NestStudio() {
             <div className="control-item">
               <span>Renk:</span>
               <div className="color-dots">
-                {PRESET_COLORS.map((preset) => (
+                {[...PRESET_COLORS, ...customColors].map((preset) => (
                   <button
                     key={preset}
                     type="button"
@@ -488,17 +540,45 @@ export function NestStudio() {
                     aria-label={`Renk ${preset}`}
                   />
                 ))}
+                <input
+                  type="color"
+                  value={color === 'currentColor' ? '#38bdf8' : color}
+                  onChange={(e) => setColor(e.target.value)}
+                  title="Özel marka rengi seç"
+                  style={{ width: 24, height: 24, border: 'none', background: 'transparent', cursor: 'pointer', padding: 0 }}
+                  aria-label="Özel renk seç"
+                />
+                {color !== 'currentColor' && !PRESET_COLORS.includes(color) && !customColors.includes(color) && (
+                  <button
+                    type="button"
+                    className="btn"
+                    style={{ height: 24, padding: '0 8px', fontSize: 11 }}
+                    onClick={() => saveColorToPalette(color)}
+                  >
+                    + Palete Kaydet
+                  </button>
+                )}
               </div>
             </div>
 
-            <button
-              type="button"
-              className="btn"
-              style={{ marginLeft: 'auto', height: 28, fontSize: 12 }}
-              onClick={() => copyText(window.location.href, 'share-url')}
-            >
+            <div style={{ marginLeft: 'auto', display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="btn"
+                style={{ height: 28, fontSize: 12 }}
+                onClick={downloadAllThemeZip}
+              >
+                Tüm Seti .ZIP İndir
+              </button>
+              <button
+                type="button"
+                className="btn"
+                style={{ height: 28, fontSize: 12 }}
+                onClick={() => copyText(window.location.href, 'share-url')}
+              >
               {copiedLabel === 'share-url' ? 'Link Kopyalandı ✓' : 'Ayarları Paylaş'}
-            </button>
+              </button>
+            </div>
           </div>
         </section>
 
@@ -700,14 +780,14 @@ GET /api/manifest.json`}
               <button
                 type="button"
                 className="btn btn-primary"
-                onClick={() => copyText(activeCode, 'code')}
+                onClick={() => copyText(activeCode, 'code', selected.id)}
               >
                 {copiedLabel === 'code' ? 'Kopyalandı ✓' : 'Kodu Kopyala'}
               </button>
               <button
                 type="button"
                 className="btn"
-                onClick={() => copyText(buildFigmaSvg(selected, exportOpts), 'figma')}
+                onClick={() => copyText(buildFigmaSvg(selected, exportOpts), 'figma', selected.id)}
               >
                 {copiedLabel === 'figma' ? 'Figma Kopyalandı ✓' : 'Figma SVG Kopyala'}
               </button>

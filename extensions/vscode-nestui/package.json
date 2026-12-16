@@ -1,0 +1,22 @@
+{
+  "name": "nestui-vscode",
+  "displayName": "NestUI — Dev Icons & Emojis",
+  "description": "NestUI ikon ve geliştirici emojilerini doğrudan VS Code editöründen arayıp SVG veya React JSX olarak ekleyin.",
+  "version": "0.1.0",
+  "publisher": "emirhnnince",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": ["Snippets", "Other"],
+  "activationEvents": ["onCommand:nestui.insertGlyph"],
+  "main": "./extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "nestui.insertGlyph",
+        "title": "NestUI: İkon / Emoji Ekle"
+      }
+    ]
+  }
+}
