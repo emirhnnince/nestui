@@ -1,4 +1,4 @@
-/** Generates a 1200x630 OpenGraph social preview image for NestUI. */
+/** Generates a 1200x630 OpenGraph social preview image with the NestUI brand logo. */
 import { ImageResponse } from 'next/og';
 
 export const runtime = 'edge';
@@ -22,29 +22,24 @@ export default function OpenGraphImage() {
           fontFamily: 'sans-serif',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-          <div
-            style={{
-              width: '52px',
-              height: '52px',
-              borderRadius: '14px',
-              background: '#38bdf8',
-              color: '#09090b',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontSize: '28px',
-              fontWeight: 800,
-            }}
-          >
-            N
-          </div>
-          <span style={{ fontSize: '28px', fontWeight: 700, letterSpacing: '-0.02em' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '18px' }}>
+          <svg width="56" height="56" viewBox="0 0 36 36" fill="none">
+            <defs>
+              <linearGradient id="og-grad" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stopColor="#38BDF8" />
+                <stop offset="100%" stopColor="#6366F1" />
+              </linearGradient>
+            </defs>
+            <rect x="2" y="2" width="32" height="32" rx="9" fill="url(#og-grad)" />
+            <path d="M11 24.5V11.5L18 19.5L25 11.5V24.5" stroke="#09090B" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+            <circle cx="18" cy="24.5" r="2.2" fill="#09090B" />
+          </svg>
+          <span style={{ fontSize: '32px', fontWeight: 800, letterSpacing: '-0.03em' }}>
             NestUI
           </span>
           <span
             style={{
-              marginLeft: '12px',
+              marginLeft: '10px',
               padding: '6px 14px',
               borderRadius: '999px',
               background: 'rgba(56, 189, 248, 0.14)',
@@ -62,7 +57,7 @@ export default function OpenGraphImage() {
             Yazılımcılar için özel emoji &amp; ikon kütüphanesi.
           </div>
           <div style={{ fontSize: '26px', color: '#94a3b8', lineHeight: 1.4 }}>
-            Sıfır bağımlılık · Tek tıkla SVG, React/JSX ve CSS kopyalama · DevTool &amp; Git &amp; AI setleri
+            Sıfır bağımlılık · Tek tıkla SVG, React/JSX, Vue ve CSS · Mobil &amp; Masaüstü Uyumlu
           </div>
         </div>
 

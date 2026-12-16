@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { NestLogo } from '@/components/NestLogo';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   GLYPH_CATEGORIES,
@@ -52,6 +53,7 @@ export function NestStudio() {
   const [selected, setSelected] = useState<NestGlyphItem | null>(null);
   const [exportFormat, setExportFormat] = useState<ExportFormat>('svg');
   const [copiedLabel, setCopiedLabel] = useState<string | null>(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const [favorites, setFavorites] = useState<string[]>([]);
   const [recents, setRecents] = useState<string[]>([]);
@@ -253,39 +255,74 @@ export function NestStudio() {
       <header className="header">
         <div className="container header-inner">
           <div className="brand">
-            <span className="brand-mark">N</span>
-            <span>NestUI</span>
+            <NestLogo size={30} showWordmark />
             <span className="badge">v0.2 · MIT</span>
           </div>
 
           <div className="header-actions">
-            <Link className="btn" href="/playground">
-              SVG → JSX
-            </Link>
-            <Link className="btn" href="/contribute">
-              İkon Öner
-            </Link>
-            <Link className="btn" href="/changelog">
-              Sürümler
-            </Link>
-            <a
-              className="btn"
-              href="https://github.com/emirhnnince/nestui"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              GitHub
-            </a>
+            <nav className="desktop-nav" aria-label="Ana menü">
+              <Link className="btn" href="/playground">
+                SVG → JSX
+              </Link>
+              <Link className="btn" href="/contribute">
+                İkon Öner
+              </Link>
+              <Link className="btn" href="/changelog">
+                Sürümler
+              </Link>
+              <a
+                className="btn"
+                href="https://github.com/emirhnnince/nestui"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                GitHub
+              </a>
+            </nav>
+
             <button
               type="button"
               className="btn"
               onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
               aria-label="Tema değiştir"
             >
-              {theme === 'dark' ? 'Açık Tema' : 'Koyu Tema'}
+              {theme === 'dark' ? 'Açık' : 'Koyu'}
+            </button>
+
+            <button
+              type="button"
+              className="btn mobile-only"
+              onClick={() => setMobileMenuOpen((v) => !v)}
+              aria-expanded={mobileMenuOpen}
+              aria-label="Menüyü aç/kapat"
+            >
+              {mobileMenuOpen ? 'Kapat' : 'Menü'}
             </button>
           </div>
         </div>
+
+        {mobileMenuOpen && (
+          <nav className="mobile-drawer" aria-label="Mobil menü">
+            <Link className="btn" href="/playground" onClick={() => setMobileMenuOpen(false)}>
+              SVG → JSX Dönüştürücü
+            </Link>
+            <Link className="btn" href="/contribute" onClick={() => setMobileMenuOpen(false)}>
+              İkon Öner &amp; Katkıda Bulun
+            </Link>
+            <Link className="btn" href="/changelog" onClick={() => setMobileMenuOpen(false)}>
+              Sürüm Notları
+            </Link>
+            <a
+              className="btn"
+              href="https://github.com/emirhnnince/nestui"
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setMobileMenuOpen(false)}
+            >
+              GitHub Deposu →
+            </a>
+          </nav>
+        )}
       </header>
 
       <main className="container">
