@@ -10,7 +10,7 @@ export const nestuiPlugin = plugin(({ matchUtilities }) => {
       width: '1.25em',
       height: '1.25em',
       backgroundColor: 'currentColor',
-      maskImage: \`url("https://nestui-phi.vercel.app/api/svg/\${value}")\`,
+      maskImage: \`url("https://nestui.emirhnnince.dev/api/svg/\${value}")\`,
       maskRepeat: 'no-repeat',
       maskPosition: 'center',
       maskSize: 'contain',

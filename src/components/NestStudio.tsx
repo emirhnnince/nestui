@@ -573,7 +573,7 @@ npx nestui add terminal --dir src/components/icons`}
               <h3>2. Markdown README &amp; Raw SVG CDN</h3>
               <p>GitHub README veya dokümanlarda doğrudan URL üzerinden kullan:</p>
               <pre className="code-block">
-{`![Ship](https://nestui-phi.vercel.app/api/svg/emoji-ship?size=24)
+{`![Ship](https://nestui.emirhnnince.dev/api/svg/emoji-ship?size=24)
 # JSON Manifest (Raycast / VS Code):
 GET /api/manifest.json`}
               </pre>

@@ -2,7 +2,7 @@
 import { NextResponse } from 'next/server';
 import { GLYPH_CATEGORIES, NEST_GLYPHS } from '@/data/glyphs';
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://nestui-phi.vercel.app';
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://nestui.emirhnnince.dev';
 
 export async function GET() {
   return NextResponse.json(

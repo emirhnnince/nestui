@@ -3,8 +3,8 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const MANIFEST_URL = process.env.NESTUI_MANIFEST_URL || 'https://nestui-phi.vercel.app/api/manifest.json';
-const SVG_BASE = process.env.NESTUI_SVG_URL || 'https://nestui-phi.vercel.app/api/svg';
+const MANIFEST_URL = process.env.NESTUI_MANIFEST_URL || 'https://nestui.emirhnnince.dev/api/manifest.json';
+const SVG_BASE = process.env.NESTUI_SVG_URL || 'https://nestui.emirhnnince.dev/api/svg';
 
 const [, , cmd, arg, ...rest] = process.argv;
 
